@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mon Programme — Prise de Masse</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f0d;
+    --surface: #111a15;
+    --card: #162019;
+    --border: #1e3024;
+    --accent: #4ade80;
+    --accent2: #f59e0b;
+    --accent3: #38bdf8;
+    --text: #e8f5eb;
+    --muted: #6b8c74;
+    --danger: #f87171;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 20%, rgba(74,222,128,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(56,189,248,0.03) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 0 20px; position: relative; z-index: 1; }
+
+  /* Header */
+  header {
+    padding: 48px 20px 32px;
+    text-align: center;
+    position: relative;
+  }
+  .header-tag {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(74,222,128,0.08);
+    border: 1px solid rgba(74,222,128,0.2);
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 10vw, 88px);
+    line-height: 0.9;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, #4ade80 0%, #86efac 50%, #f59e0b 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header-sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 12px;
+    font-weight: 300;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 28px auto;
+    max-width: 900px;
+    padding: 0 20px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); border-color: rgba(74,222,128,0.3); }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+  .stat-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .stat-val span { font-size: 14px; color: var(--muted); }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
+
+  /* Nav tabs */
+  .nav {
+    display: flex;
+    gap: 4px;
+    padding: 0 20px;
+    max-width: 900px;
+    margin: 0 auto 24px;
+    overflow-x: auto;
+  }
+  .nav-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .nav-btn:hover { color: var(--text); border-color: var(--muted); }
+  .nav-btn.active {
+    background: rgba(74,222,128,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Section */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-title .icon {
+    width: 32px; height: 32px;
+    background: rgba(74,222,128,0.1);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  /* Calories section */
+  .calorie-big {
+    text-align: center;
+    padding: 24px;
+    background: linear-gradient(135deg, rgba(74,222,128,0.08), rgba(245,158,11,0.05));
+    border: 1px solid rgba(74,222,128,0.15);
+    border-radius: 16px;
+    margin-bottom: 20px;
+  }
+  .calorie-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 72px;
+    line-height: 1;
+    background: linear-gradient(135deg, #4ade80, #f59e0b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .calorie-label { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+  .macros-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .macro-card {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .macro-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    line-height: 1;
+  }
+  .macro-val.prot { color: var(--accent); }
+  .macro-val.gluc { color: var(--accent2); }
+  .macro-val.lip { color: var(--accent3); }
+  .macro-name { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+  .macro-kcal { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Meal plan */
+  .meal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 10px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    transition: border-color 0.2s;
+  }
+  .meal:hover { border-color: rgba(74,222,128,0.2); }
+  .meal-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(74,222,128,0.08);
+    padding: 4px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+    min-width: 70px;
+    text-align: center;
+  }
+  .meal-content { flex: 1; }
+  .meal-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  .meal-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .meal-kcal {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--accent2);
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+
+  /* Training */
+  .day-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 12px 16px;
+    background: rgba(74,222,128,0.05);
+    border: 1px solid rgba(74,222,128,0.1);
+    border-radius: 10px;
+  }
+  .day-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+  .day-type {
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--surface);
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+  }
+  .exercise-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .exercise-table th {
+    text-align: left;
+    padding: 8px 12px;
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 500;
+  }
+  .exercise-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(30,48,36,0.5);
+  }
+  .exercise-table tr:last-child td { border-bottom: none; }
+  .exercise-table tr:hover td { background: rgba(74,222,128,0.03); }
+  .ex-name { font-weight: 500; }
+  .ex-detail { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+  }
+  .badge-green { background: rgba(74,222,128,0.1); color: var(--accent); }
+  .badge-amber { background: rgba(245,158,11,0.1); color: var(--accent2); }
+  .badge-blue { background: rgba(56,189,248,0.1); color: var(--accent3); }
+  .badge-rest { background: rgba(107,140,116,0.1); color: var(--muted); }
+
+  /* Tracker */
+  .tracker-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .form-group input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  .form-group input:focus { border-color: var(--accent); }
+  .btn {
+    background: linear-gradient(135deg, #4ade80, #22c55e);
+    color: #0a0f0d;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--danger);
+    border: 1px solid rgba(248,113,113,0.2);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* Chart */
+  .chart-wrap {
+    position: relative;
+    height: 200px;
+    margin-top: 16px;
+  }
+  canvas { width: 100% !important; }
+
+  /* Progress entries */
+  .entries-list { margin-top: 16px; max-height: 200px; overflow-y: auto; }
+  .entry-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(30,48,36,0.5);
+    font-size: 13px;
+  }
+  .entry-date { color: var(--muted); font-family: 'DM Mono', monospace; font-size: 11px; }
+  .entry-weight { font-weight: 600; color: var(--accent); }
+  .entry-cal { color: var(--accent2); }
+
+  /* Tips */
+  .tip {
+    background: rgba(74,222,128,0.05);
+    border-left: 3px solid var(--accent);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 10px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .tip strong { color: var(--text); }
+
+  /* Progress bar */
+  .progress-bar-wrap { margin-top: 12px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .progress-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4ade80, #f59e0b);
+    border-radius: 99px;
+    transition: width 0.6s ease;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  @media (max-width: 600px) {
+    .stats-bar { grid-template-columns: repeat(2, 1fr); }
+    .macros-grid { grid-template-columns: repeat(3, 1fr); }
+    .tracker-form { grid-template-columns: 1fr; }
+    .nav { gap: 6px; }
+    .nav-btn { padding: 8px 14px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-tag">Programme Personnalisé</div>
+  <h1>PRISE<br>DE MASSE</h1>
+  <p class="header-sub">Homme · 21-30 ans · 53 kg · 1,72 m · Objectif 63-69 kg</p>
+</header>
+
+<div class="stats-bar">
+  <div class="stat-card">
+    <div class="stat-val">53 <span>kg</span></div>
+    <div class="stat-label">Poids actuel</div>
+  </div>
+  <div class="stat-card" style="--accent: #f59e0b">
+    <div class="stat-val" style="color:var(--accent2)">65 <span>kg</span></div>
+    <div class="stat-label">Objectif</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val">17.9 <span>IMC</span></div>
+    <div class="stat-label">IMC actuel</div>
+  </div>
+  <div class="stat-card" style="">
+    <div class="stat-val" style="color:var(--accent3)">2650 <span>kcal</span></div>
+    <div class="stat-label">Objectif jour</div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn active" onclick="showTab('nutrition')">🥗 Nutrition</button>
+  <button class="nav-btn" onclick="showTab('training')">💪 Entraînement</button>
+  <button class="nav-btn" onclick="showTab('tracker')">📊 Suivi</button>
+  <button class="nav-btn" onclick="showTab('tips')">💡 Conseils</button>
+</div>
+
+<!-- ===== NUTRITION ===== -->
+<div class="section active container" id="section-nutrition">
+
+  <div class="calorie-big">
+    <div style="font-size:13px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">Objectif calorique journalier</div>
+    <div class="calorie-number">2 650</div>
+    <div class="calorie-label">kcal/jour · Surplus de ~400 kcal pour une prise douce et musclée</div>
+    <div style="margin-top:12px;font-size:12px;color:var(--muted)">
+      Métabolisme de base estimé : ~1 650 kcal · TDEE : ~2 250 kcal · Surplus : +400 kcal
+    </div>
+  </div>
+
+  <div class="macros-grid">
+    <div class="macro-card">
+      <div class="macro-val prot">145<span style="font-size:16px">g</span></div>
+      <div class="macro-name">Protéines</div>
+      <div class="macro-kcal">580 kcal · 22%</div>
+    </div>
+    <div class="macro-card">
+      <div class="macro-val gluc">330<span style="font-size:16px">g</span></div>
+      <div class="macro-name">Glucides</div>
+      <div class="macro-kcal">1320 kcal · 50%</div>
+    </div>
+    <div class="macro-card">
+      <div class="macro-val lip">83<span style="font-size:16px">g</span></div>
+      <div class="macro-name">Lipides</div>
+      <div class="macro-kcal">750 kcal · 28%</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="card-title"><div class="icon">🍽️</div> Plan alimentaire type</div>
+    <div class="tip"><strong>✅ Adapté à tes préférences :</strong> sans porc/gibier exotique, sans lait pur ni yaourt nature, sans fromage cru — mais avec œufs, volaille, poisson, légumineuses, féculents, fromage fondu/cuit, yaourts aromatisés.</div>
+
+    <div class="meal">
+      <div>
+        <div class="meal-time">07h30</div>
+        <div class="meal-kcal">~650 kcal</div>
+      </div>
+      <div class="meal-content">
+        <div class="meal-title">🌅 Petit-déjeuner — Charge glucidique</div>
+        <div class="meal-desc">
+          3 œufs brouillés ou au plat · 80g de flocons d'avoine (avec lait chocolaté ou café au lait) · 1 banane · 1 c.à.s. de beurre de cacahuète · 1 tranche de pain complet
+        </div>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div>
+        <div class="meal-time">10h30</div>
+        <div class="meal-kcal">~300 kcal</div>
+      </div>
+      <div class="meal-content">
+        <div class="meal-title">🍌 Collation matinale</div>
+        <div class="meal-desc">
+          1 yaourt aromatisé (mangue, vanille…) · 30g de noix mélangées · 1 fruit (pomme, poire ou banane)
+        </div>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div>
+        <div class="meal-time">12h30</div>
+        <div class="meal-kcal">~750 kcal</div>
+      </div>
+      <div class="meal-content">
+        <div class="meal-title">☀️ Déjeuner — Repas principal</div>
+        <div class="meal-desc">
+          150g de poulet grillé ou thon en conserve · 120g de riz, pâtes ou quinoa (poids sec) · Légumes poêlés (courgette, brocoli, carotte) · Sauce légère (huile d'olive + herbes) · 1 carré de chocolat noir
+        </div>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div>
+        <div class="meal-time">16h00</div>
+        <div class="meal-kcal">~350 kcal</div>
+      </div>
+      <div class="meal-content">
+        <div class="meal-title">⚡ Pré-entraînement / Collation</div>
+        <div class="meal-desc">
+          2 tartines pain complet + 1 c.à.s. beurre de cacahuète · 1 banane · 1 verre de jus d'orange ou café
+        </div>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div>
+        <div class="meal-time">19h30</div>
+        <div class="meal-kcal">~750 kcal</div>
+      </div>
+      <div class="meal-content">
+        <div class="meal-title">🌙 Dîner — Récupération protéique</div>
+        <div class="meal-desc">
+          150g de saumon, sardines ou œufs (4 œufs) · 100g de lentilles ou pois chiches · Salade ou légumes cuits · 40g de gruyère râpé fondu (sur plat chaud) · 1 yaourt aromatisé en dessert
+        </div>
+      </div>
+    </div>
+
+    <div class="meal">
+      <div>
+        <div class="meal-time">21h30</div>
+        <div class="meal-kcal">~200 kcal</div>
+      </div>
+      <div class="meal-content">
+        <div class="meal-title">🌛 Collation nocturne (optionnelle)</div>
+        <div class="meal-desc">
+          2 c.à.s. de beurre de cacahuète · 1 verre de lait chocolaté · Quelques fruits secs (dattes, abricots)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><div class="icon">🛒</div> Aliments clés à toujours avoir</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;">
+      <div>
+        <div style="color:var(--accent);font-weight:600;margin-bottom:6px;font-size:11px;text-transform:uppercase;">Protéines</div>
+        Œufs · Poulet · Dinde · Thon · Saumon · Sardines · Lentilles · Pois chiches · Haricots rouges · Gruyère râpé
+      </div>
+      <div>
+        <div style="color:var(--accent2);font-weight:600;margin-bottom:6px;font-size:11px;text-transform:uppercase;">Glucides & Énergie</div>
+        Flocons d'avoine · Riz · Pâtes · Pain complet · Pomme de terre · Banane · Miel · Fruits secs · Quinoa
+      </div>
+      <div>
+        <div style="color:var(--accent3);font-weight:600;margin-bottom:6px;font-size:11px;text-transform:uppercase;">Lipides sains</div>
+        Beurre de cacahuète · Noix · Amandes · Huile d'olive · Avocat · Chocolat noir ≥70%
+      </div>
+      <div>
+        <div style="color:var(--muted);font-weight:600;margin-bottom:6px;font-size:11px;text-transform:uppercase;">Produits laitiers OK</div>
+        Yaourts aromatisés · Lait chocolaté · Café au lait · Gruyère/emmental fondu · Mozzarella cuite
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TRAINING ===== -->
+<div class="section container" id="section-training">
+
+  <div class="card">
+    <div class="card-title"><div class="icon">📋</div> Plan hebdomadaire — 4 jours/semaine</div>
+    <div class="tip">
+      <strong>Principe :</strong> Prise de masse progressive. On commence léger pour bien maîtriser les mouvements, on augmente les charges/répétitions chaque semaine. Matériel utilisé : haltères, vélo, barres parallèles & barre haute.
+    </div>
+
+    <!-- LUNDI -->
+    <div class="day-header" style="margin-top:8px">
+      <div class="day-name">LUNDI</div>
+      <div class="day-type">Haut du corps — Poussée</div>
+      <span class="badge badge-green">FORCE</span>
+    </div>
+    <table class="exercise-table">
+      <tr><th>Exercice</th><th>Séries × Reps</th><th>Matériel</th></tr>
+      <tr><td><div class="ex-name">Pompes (progression)</div><div class="ex-detail">Normales → déclinées → avec haltères</div></td><td>4 × 10-15</td><td><span class="badge badge-green">Poids corps</span></td></tr>
+      <tr><td><div class="ex-name">Développé couché haltères</div><div class="ex-detail">Allongé sur sol ou banc improvvisé</div></td><td>3 × 10</td><td><span class="badge badge-blue">Haltères</span></td></tr>
+      <tr><td><div class="ex-name">Élévations latérales</div><div class="ex-detail">Bras à 90°, mouvement lent</div></td><td>3 × 12</td><td><span class="badge badge-blue">Haltères</span></td></tr>
+      <tr><td><div class="ex-name">Curl biceps alternés</div><div class="ex-detail">Supination complète en haut</div></td><td>3 × 12</td><td><span class="badge badge-blue">Haltères</span></td></tr>
+      <tr><td><div class="ex-name">Dips aux parallèles</div><div class="ex-detail">Triceps + pectoraux inférieurs</div></td><td>3 × max</td><td><span class="badge badge-amber">Parallèles</span></td></tr>
+    </table>
+
+    <!-- MERCREDI -->
+    <div class="day-header" style="margin-top:20px">
+      <div class="day-name">MERCREDI</div>
+      <div class="day-type">Bas du corps + Cardio léger</div>
+      <span class="badge badge-amber">VOLUME</span>
+    </div>
+    <table class="exercise-table">
+      <tr><th>Exercice</th><th>Séries × Reps</th><th>Matériel</th></tr>
+      <tr><td><div class="ex-name">Squats haltères</div><div class="ex-detail">Haltères aux épaules, descente 90°</div></td><td>4 × 12</td><td><span class="badge badge-blue">Haltères</span></td></tr>
+      <tr><td><div class="ex-name">Fentes avant alternées</div><div class="ex-detail">Genou à 2cm du sol</div></td><td>3 × 10/côté</td><td><span class="badge badge-blue">Haltères</span></td></tr>
+      <tr><td><div class="ex-name">Hip thrust sol</div><div class="ex-detail">Dos au sol, poussée bassin</div></td><td>3 × 15</td><td><span class="badge badge-blue">Haltères</span></td></tr>
+      <tr><td><div class="ex-name">Mollets debout</div><div class="ex-detail">Sur marche, haltère en main</div></td><td>4 × 20</td><td><span class="badge badge-blue">Haltères</span></td></tr>
+      <tr><td><div class="ex-name">Vélo modéré</div><div class="ex-detail">Intensité faible — récupération active</div></td><td>20 min</td><td><span class="badge badge-green">Vélo</span></td></tr>
+    </table>
+
+    <!-- VENDREDI -->
+    <div class="day-header" style="margin-top:20px">
+      <div class="day-name">VENDREDI</div>
+      <div class="day-type">Haut du corps — Tirage + Dos</div>
+      <span class="badge badge-blue">FORCE</span>
+    </div>
+    <table class="exercise-table">
+      <tr><th>Exercice</th><th>Séries × Reps</th><th>Matériel</th></tr>
+      <tr><td><div class="ex-name">Tractions barre haute</div><div class="ex-detail">Prise large → neutre selon niveau</div></td><td>4 × max</td><td><span class="badge badge-amber">Barre haute</span></td></tr>
+      <tr><td><div class="ex-name">Rowing haltères</div><div class="ex-detail">1 genou + 1 main appuyés</div></td><td>3 × 12/côté</td><td><span class="badge badge-blue">Haltères</span></td></tr>
+      <tr><td><div class="ex-name">Face pulls (élastique simulé)</div><div class="ex-detail">Haltères légers, tirage menton</div></td><td>3 × 15</td><td><span class="badge badge-blue">Haltères</span></td></tr>
+      <tr><td><div class="ex-name">Shrugs haltères</div><div class="ex-detail">Trapèzes, haussement lent</div></td><td>3 × 15</td><td><span class="badge badge-blue">Haltères</span></td></tr>
+      <tr><td><div class="ex-name">Gainage planche</div><div class="ex-detail">Gainage avant + latéraux</div></td><td>3 × 45sec</td><td><span class="badge badge-green">Poids corps</span></td></tr>
+    </table>
+
+    <!-- SAMEDI ou DIMANCHE -->
+    <div class="day-header" style="margin-top:20px">
+      <div class="day-name">SAMEDI</div>
+      <div class="day-type">Full body léger + Mobilité</div>
+      <span class="badge badge-rest">RÉCUP ACTIVE</span>
+    </div>
+    <table class="exercise-table">
+      <tr><th>Exercice</th><th>Durée / Sets</th><th>Type</th></tr>
+      <tr><td><div class="ex-name">Vélo facile</div><div class="ex-detail">Rythme confortable, respiration nasale</div></td><td>30 min</td><td><span class="badge badge-green">Cardio</span></td></tr>
+      <tr><td><div class="ex-name">Étirements dynamiques</div><div class="ex-detail">Hanches, épaules, ischios</div></td><td>15 min</td><td><span class="badge badge-rest">Mobilité</span></td></tr>
+      <tr><td><div class="ex-name">Circuit léger (optionnel)</div><div class="ex-detail">Pompes × 10 + Squats × 15 + Tractions × 5</div></td><td>3 tours</td><td><span class="badge badge-green">Tonique</span></td></tr>
+    </table>
+
+    <div class="tip" style="margin-top:16px">
+      <strong>Progression :</strong> Chaque semaine, essaie d'ajouter 1-2 répétitions OU 1-2 kg. C'est ce principe de surcharge progressive qui déclenche la prise de masse. Note tes perfs dans le tracker !
+    </div>
+  </div>
+</div>
+
+<!-- ===== TRACKER ===== -->
+<div class="section container" id="section-tracker">
+
+  <div class="card">
+    <div class="card-title"><div class="icon">⚖️</div> Ajouter une entrée quotidienne</div>
+    <div class="tracker-form">
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="inp-date">
+      </div>
+      <div class="form-group">
+        <label>Poids (kg)</label>
+        <input type="number" id="inp-weight" placeholder="ex: 53.5" step="0.1">
+      </div>
+      <div class="form-group">
+        <label>Calories mangées</label>
+        <input type="number" id="inp-cal" placeholder="ex: 2650">
+      </div>
+      <div class="form-group">
+        <label>Sport aujourd'hui ?</label>
+        <input type="text" id="inp-sport" placeholder="Lundi — Haut du corps">
+      </div>
+    </div>
+    <button class="btn" onclick="addEntry()">+ Enregistrer</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><div class="icon">📈</div> Courbe de poids</div>
+    <div class="progress-bar-wrap">
+      <div class="progress-label">
+        <span>53 kg (départ)</span>
+        <span id="progress-pct">0% vers 65 kg</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="weightChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><div class="icon">🔥</div> Calories — Suivi</div>
+    <div class="chart-wrap">
+      <canvas id="calChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><div class="icon">📋</div> Historique
+      <button class="btn-secondary" onclick="clearData()" style="margin-left:auto">🗑️ Effacer tout</button>
+    </div>
+    <div class="entries-list" id="entries-list">
+      <div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">Aucune entrée pour l'instant — ajoute ta première pesée !</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TIPS ===== -->
+<div class="section container" id="section-tips">
+
+  <div class="card">
+    <div class="card-title"><div class="icon">🧠</div> Règles d'or pour ta prise de masse</div>
+
+    <div class="tip"><strong>⚖️ Pèse-toi le matin à jeun,</strong> toujours dans les mêmes conditions. La balance peut varier de 1-2 kg selon l'hydratation — c'est la tendance sur 2-3 semaines qui compte, pas le chiffre du jour.</div>
+
+    <div class="tip"><strong>😴 Le sommeil, c'est la croissance.</strong> C'est la nuit que tes muscles se reconstruisent. Vise 7h30-8h minimum. Sans sommeil suffisant, même le meilleur programme ne fonctionne pas.</div>
+
+    <div class="tip"><strong>💧 Hydrate-toi bien.</strong> 2,5 à 3L d'eau par jour. L'eau transporte les nutriments vers les muscles. Si tu as soif, tu es déjà légèrement déshydraté.</div>
+
+    <div class="tip"><strong>📈 La régularité > l'intensité.</strong> Manger 2 500 kcal tous les jours pendant 3 mois est bien plus efficace que 3 500 kcal pendant 2 semaines puis rien. La constance est ta plus grande arme.</div>
+
+    <div class="tip"><strong>🍽️ Mange même si tu n'as pas faim.</strong> Avec un métabolisme rapide (typique des personnes minces), l'appétit ne suit pas toujours les besoins. Configure des alarmes repas et mange à heures fixes.</div>
+
+    <div class="tip"><strong>📊 Note tout.</strong> Poids, calories, séances. Ce que tu mesures, tu peux l'améliorer. Utilise le tracker ici ou une appli comme Cronometer pour les calories.</div>
+
+    <div class="tip"><strong>⏱️ La patience est clé.</strong> Une prise de masse saine = 0,5 à 1 kg par mois. C'est lent mais c'est du muscle, pas de la graisse. En 12 mois tu peux atteindre ton objectif.</div>
+
+    <div class="tip"><strong>🏥 Ton IMC est bas depuis plusieurs années.</strong> En parallèle de ce programme, une visite chez un médecin ou un bilan sanguin peut être utile pour écarter toute cause métabolique ou carence à corriger.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><div class="icon">📅</div> Routine quotidienne idéale</div>
+    <div style="font-size:13px;line-height:2;color:var(--muted)">
+      <div><span style="color:var(--accent);font-family:'DM Mono',monospace;font-size:11px">07h30</span> &nbsp;Petit-déjeuner complet (ne pas sauter !)</div>
+      <div><span style="color:var(--accent);font-family:'DM Mono',monospace;font-size:11px">10h30</span> &nbsp;Collation protéinée</div>
+      <div><span style="color:var(--accent);font-family:'DM Mono',monospace;font-size:11px">12h30</span> &nbsp;Déjeuner principal</div>
+      <div><span style="color:var(--accent);font-family:'DM Mono',monospace;font-size:11px">16h00</span> &nbsp;Collation pré-sport / énergie</div>
+      <div><span style="color:var(--accent2);font-family:'DM Mono',monospace;font-size:11px">17h00</span> &nbsp;Séance d'entraînement (si jour J)</div>
+      <div><span style="color:var(--accent);font-family:'DM Mono',monospace;font-size:11px">19h30</span> &nbsp;Dîner récupération</div>
+      <div><span style="color:var(--accent);font-family:'DM Mono',monospace;font-size:11px">21h30</span> &nbsp;Collation nocturne</div>
+      <div><span style="color:var(--accent3);font-family:'DM Mono',monospace;font-size:11px">22h30</span> &nbsp;Coucher — 8h de sommeil visées</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><div class="icon">🗓️</div> Comment utiliser ce programme avec moi</div>
+    <div class="tip">Tu peux revenir me parler <strong>chaque jour</strong> pour : calculer les calories d'un repas spécifique, ajuster le plan, te motiver, ou modifier un exercice si tu as une douleur. Je suis là pour t'accompagner au quotidien !</div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.8;margin-top:8px">
+      <strong style="color:var(--text)">Exemples de questions à me poser :</strong><br>
+      • "J'ai mangé X, Y, Z — combien de calories ?"<br>
+      • "Je n'ai pas envie de faire les tractions aujourd'hui, quoi d'autre ?"<br>
+      • "J'ai pris 0,5 kg ce mois — est-ce normal ?"<br>
+      • "Donne-moi une idée de repas rapide à 700 kcal sans lait ni porc"
+    </div>
+  </div>
+</div>
+
+<div style="height:60px"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  // Tab navigation
+  function showTab(tab) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('section-' + tab).classList.add('active');
+    event.target.classList.add('active');
+    if (tab === 'tracker') { setTimeout(renderCharts, 100); }
+  }
+
+  // Storage
+  function getData() {
+    try { return JSON.parse(localStorage.getItem('pm_entries') || '[]'); } catch(e) { return []; }
+  }
+  function saveData(d) { localStorage.setItem('pm_entries', JSON.stringify(d)); }
+
+  // Init date
+  document.getElementById('inp-date').value = new Date().toISOString().split('T')[0];
+
+  function addEntry() {
+    const date = document.getElementById('inp-date').value;
+    const weight = parseFloat(document.getElementById('inp-weight').value);
+    const cal = parseInt(document.getElementById('inp-cal').value);
+    const sport = document.getElementById('inp-sport').value;
+    if (!date || !weight) { alert('Date et poids requis !'); return; }
+    const data = getData();
+    const existing = data.findIndex(e => e.date === date);
+    const entry = { date, weight, cal: cal || null, sport: sport || null };
+    if (existing >= 0) data[existing] = entry; else data.push(entry);
+    data.sort((a,b) => a.date.localeCompare(b.date));
+    saveData(data);
+    renderAll();
+    document.getElementById('inp-weight').value = '';
+    document.getElementById('inp-cal').value = '';
+    document.getElementById('inp-sport').value = '';
+  }
+
+  function clearData() {
+    if (confirm('Effacer tout l\'historique ?')) { localStorage.removeItem('pm_entries'); renderAll(); }
+  }
+
+  let weightChartInst = null;
+  let calChartInst = null;
+
+  function renderCharts() {
+    const data = getData();
+    const labels = data.map(e => e.date.slice(5));
+    const weights = data.map(e => e.weight);
+    const cals = data.map(e => e.cal);
+
+    const chartOpts = {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: '#1e3024' }, ticks: { color: '#6b8c74', font: { size: 10 } } },
+        y: { grid: { color: '#1e3024' }, ticks: { color: '#6b8c74', font: { size: 10 } } }
+      }
+    };
+
+    // Weight chart
+    const wCtx = document.getElementById('weightChart').getContext('2d');
+    if (weightChartInst) weightChartInst.destroy();
+    weightChartInst = new Chart(wCtx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          data: weights,
+          borderColor: '#4ade80',
+          backgroundColor: 'rgba(74,222,128,0.08)',
+          fill: true,
+          tension: 0.4,
+          pointBackgroundColor: '#4ade80',
+          pointRadius: 4
+        }, {
+          data: labels.map(() => 65),
+          borderColor: 'rgba(245,158,11,0.4)',
+          borderDash: [5,5],
+          pointRadius: 0,
+          tension: 0
+        }]
+      },
+      options: { ...chartOpts, scales: { ...chartOpts.scales, y: { ...chartOpts.scales.y, min: 50, max: 70 } } }
+    });
+
+    // Cal chart
+    const cCtx = document.getElementById('calChart').getContext('2d');
+    if (calChartInst) calChartInst.destroy();
+    calChartInst = new Chart(cCtx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          data: cals,
+          backgroundColor: 'rgba(245,158,11,0.3)',
+          borderColor: '#f59e0b',
+          borderWidth: 1,
+          borderRadius: 4
+        }, {
+          type: 'line',
+          data: labels.map(() => 2650),
+          borderColor: 'rgba(74,222,128,0.5)',
+          borderDash: [5,5],
+          pointRadius: 0,
+          tension: 0
+        }]
+      },
+      options: chartOpts
+    });
+
+    // Progress bar
+    const latest = weights.length ? weights[weights.length - 1] : 53;
+    const pct = Math.min(100, Math.max(0, ((latest - 53) / (65 - 53)) * 100));
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('progress-pct').textContent = pct.toFixed(0) + '% vers 65 kg (' + (latest || 53).toFixed(1) + ' kg)';
+
+    // Entries list
+    const list = document.getElementById('entries-list');
+    if (!data.length) {
+      list.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">Aucune entrée pour l\'instant !</div>';
+      return;
+    }
+    list.innerHTML = [...data].reverse().map(e => `
+      <div class="entry-row">
+        <span class="entry-date">${e.date}</span>
+        <span class="entry-weight">${e.weight} kg</span>
+        <span class="entry-cal">${e.cal ? e.cal + ' kcal' : '—'}</span>
+        <span style="font-size:12px;color:var(--muted)">${e.sport || '—'}</span>
+      </div>
+    `).join('');
+  }
+
+  function renderAll() { renderCharts(); }
+
+  // Init
+  renderAll();
+</script>
+</body>
+</html>
