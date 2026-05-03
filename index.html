@@ -673,6 +673,11 @@
 <!-- ===== TRACKER ===== -->
 <div class="section container" id="section-tracker">
 
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding:10px 16px;background:var(--card);border:1px solid var(--border);border-radius:10px;">
+    <span style="font-size:12px;color:var(--muted);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:1px;">☁️ Firebase Sync</span>
+    <span id="sync-status" style="font-size:13px;font-weight:500;color:var(--muted)">⏳ Chargement…</span>
+  </div>
+
   <div class="card">
     <div class="card-title"><div class="icon">⚖️</div> Ajouter une entrée quotidienne</div>
     <div class="tracker-form">
@@ -780,8 +785,76 @@
 <div style="height:60px"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<!-- Firebase SDK (compat version — fonctionne sans bundler dans un HTML statique) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
 <script>
-  // Tab navigation
+  // ─── FIREBASE CONFIG ───────────────────────────────────────────────────────
+  const firebaseConfig = {
+    apiKey: "AIzaSyBITdosfwF9m49arFxbdXa-2c9zs1_c2p8",
+    authDomain: "programme-prise-de-masse.firebaseapp.com",
+    projectId: "programme-prise-de-masse",
+    storageBucket: "programme-prise-de-masse.firebasestorage.app",
+    messagingSenderId: "801312690568",
+    appId: "1:801312690568:web:b871bfd7e10d7f0b12aa3d"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+  const COLLECTION = 'tracker';
+  const DOC_ID = 'entries'; // toutes les entrées dans un seul document
+
+  // ─── ÉTAT LOCAL (miroir des données Firebase) ──────────────────────────────
+  let localData = [];
+
+  // ─── INDICATEUR DE SYNC ────────────────────────────────────────────────────
+  function setSyncStatus(status) {
+    // status: 'syncing' | 'ok' | 'error'
+    const el = document.getElementById('sync-status');
+    if (!el) return;
+    const map = {
+      syncing: { text: '⏳ Synchronisation…', color: 'var(--accent2)' },
+      ok:      { text: '☁️ Synchronisé',       color: 'var(--accent)'  },
+      error:   { text: '❌ Hors ligne',         color: 'var(--danger)'  },
+      loading: { text: '⏳ Chargement…',        color: 'var(--muted)'   },
+    };
+    el.textContent = map[status].text;
+    el.style.color  = map[status].color;
+  }
+
+  // ─── LIRE depuis Firestore ─────────────────────────────────────────────────
+  async function loadFromFirebase() {
+    setSyncStatus('loading');
+    try {
+      const snap = await db.collection(COLLECTION).doc(DOC_ID).get();
+      if (snap.exists) {
+        localData = snap.data().entries || [];
+        localData.sort((a, b) => a.date.localeCompare(b.date));
+      } else {
+        localData = [];
+      }
+      setSyncStatus('ok');
+    } catch (e) {
+      console.error('Erreur lecture Firebase:', e);
+      setSyncStatus('error');
+    }
+    renderAll();
+  }
+
+  // ─── ÉCRIRE dans Firestore ─────────────────────────────────────────────────
+  async function saveToFirebase() {
+    setSyncStatus('syncing');
+    try {
+      await db.collection(COLLECTION).doc(DOC_ID).set({ entries: localData });
+      setSyncStatus('ok');
+    } catch (e) {
+      console.error('Erreur écriture Firebase:', e);
+      setSyncStatus('error');
+    }
+  }
+
+  // ─── TAB NAVIGATION ────────────────────────────────────────────────────────
   function showTab(tab) {
     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -790,45 +863,48 @@
     if (tab === 'tracker') { setTimeout(renderCharts, 100); }
   }
 
-  // Storage
-  function getData() {
-    try { return JSON.parse(localStorage.getItem('pm_entries') || '[]'); } catch(e) { return []; }
-  }
-  function saveData(d) { localStorage.setItem('pm_entries', JSON.stringify(d)); }
-
-  // Init date
+  // ─── INIT DATE ─────────────────────────────────────────────────────────────
   document.getElementById('inp-date').value = new Date().toISOString().split('T')[0];
 
-  function addEntry() {
-    const date = document.getElementById('inp-date').value;
+  // ─── AJOUTER UNE ENTRÉE ────────────────────────────────────────────────────
+  async function addEntry() {
+    const date   = document.getElementById('inp-date').value;
     const weight = parseFloat(document.getElementById('inp-weight').value);
-    const cal = parseInt(document.getElementById('inp-cal').value);
-    const sport = document.getElementById('inp-sport').value;
+    const cal    = parseInt(document.getElementById('inp-cal').value);
+    const sport  = document.getElementById('inp-sport').value;
     if (!date || !weight) { alert('Date et poids requis !'); return; }
-    const data = getData();
-    const existing = data.findIndex(e => e.date === date);
-    const entry = { date, weight, cal: cal || null, sport: sport || null };
-    if (existing >= 0) data[existing] = entry; else data.push(entry);
-    data.sort((a,b) => a.date.localeCompare(b.date));
-    saveData(data);
+
+    const entry    = { date, weight, cal: cal || null, sport: sport || null };
+    const existing = localData.findIndex(e => e.date === date);
+    if (existing >= 0) localData[existing] = entry;
+    else localData.push(entry);
+    localData.sort((a, b) => a.date.localeCompare(b.date));
+
+    await saveToFirebase();
     renderAll();
+
     document.getElementById('inp-weight').value = '';
-    document.getElementById('inp-cal').value = '';
-    document.getElementById('inp-sport').value = '';
+    document.getElementById('inp-cal').value    = '';
+    document.getElementById('inp-sport').value  = '';
   }
 
-  function clearData() {
-    if (confirm('Effacer tout l\'historique ?')) { localStorage.removeItem('pm_entries'); renderAll(); }
+  // ─── EFFACER TOUT ──────────────────────────────────────────────────────────
+  async function clearData() {
+    if (!confirm('Effacer tout l\'historique ? Cette action est irréversible.')) return;
+    localData = [];
+    await saveToFirebase();
+    renderAll();
   }
 
+  // ─── GRAPHIQUES ────────────────────────────────────────────────────────────
   let weightChartInst = null;
-  let calChartInst = null;
+  let calChartInst    = null;
 
   function renderCharts() {
-    const data = getData();
-    const labels = data.map(e => e.date.slice(5));
+    const data    = localData;
+    const labels  = data.map(e => e.date.slice(5));
     const weights = data.map(e => e.weight);
-    const cals = data.map(e => e.cal);
+    const cals    = data.map(e => e.cal);
 
     const chartOpts = {
       responsive: true, maintainAspectRatio: false,
@@ -839,64 +915,63 @@
       }
     };
 
-    // Weight chart
+    // Courbe de poids
     const wCtx = document.getElementById('weightChart').getContext('2d');
     if (weightChartInst) weightChartInst.destroy();
     weightChartInst = new Chart(wCtx, {
       type: 'line',
       data: {
         labels,
-        datasets: [{
-          data: weights,
-          borderColor: '#4ade80',
-          backgroundColor: 'rgba(74,222,128,0.08)',
-          fill: true,
-          tension: 0.4,
-          pointBackgroundColor: '#4ade80',
-          pointRadius: 4
-        }, {
-          data: labels.map(() => 65),
-          borderColor: 'rgba(245,158,11,0.4)',
-          borderDash: [5,5],
-          pointRadius: 0,
-          tension: 0
-        }]
+        datasets: [
+          {
+            data: weights,
+            borderColor: '#4ade80',
+            backgroundColor: 'rgba(74,222,128,0.08)',
+            fill: true, tension: 0.4,
+            pointBackgroundColor: '#4ade80', pointRadius: 4
+          },
+          {
+            data: labels.map(() => 65),
+            borderColor: 'rgba(245,158,11,0.4)',
+            borderDash: [5,5], pointRadius: 0, tension: 0
+          }
+        ]
       },
       options: { ...chartOpts, scales: { ...chartOpts.scales, y: { ...chartOpts.scales.y, min: 50, max: 70 } } }
     });
 
-    // Cal chart
+    // Graphique calories
     const cCtx = document.getElementById('calChart').getContext('2d');
     if (calChartInst) calChartInst.destroy();
     calChartInst = new Chart(cCtx, {
       type: 'bar',
       data: {
         labels,
-        datasets: [{
-          data: cals,
-          backgroundColor: 'rgba(245,158,11,0.3)',
-          borderColor: '#f59e0b',
-          borderWidth: 1,
-          borderRadius: 4
-        }, {
-          type: 'line',
-          data: labels.map(() => 2650),
-          borderColor: 'rgba(74,222,128,0.5)',
-          borderDash: [5,5],
-          pointRadius: 0,
-          tension: 0
-        }]
+        datasets: [
+          {
+            data: cals,
+            backgroundColor: 'rgba(245,158,11,0.3)',
+            borderColor: '#f59e0b', borderWidth: 1, borderRadius: 4
+          },
+          {
+            type: 'line',
+            data: labels.map(() => 2650),
+            borderColor: 'rgba(74,222,128,0.5)',
+            borderDash: [5,5], pointRadius: 0, tension: 0
+          }
+        ]
       },
       options: chartOpts
     });
 
-    // Progress bar
+    // Barre de progression
     const latest = weights.length ? weights[weights.length - 1] : 53;
-    const pct = Math.min(100, Math.max(0, ((latest - 53) / (65 - 53)) * 100));
+    const pct    = Math.min(100, Math.max(0, ((latest - 53) / (65 - 53)) * 100));
     document.getElementById('progress-fill').style.width = pct + '%';
-    document.getElementById('progress-pct').textContent = pct.toFixed(0) + '% vers 65 kg (' + (latest || 53).toFixed(1) + ' kg)';
+    document.getElementById('progress-pct').textContent  =
+      pct.toFixed(0) + '% vers 65 kg (' + (latest || 53).toFixed(1) + ' kg)';
 
-    // Entries list
+    // Liste historique
     const list = document.getElementById('entries-list');
     if (!data.length) {
       list.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">Aucune entrée pour l\'instant !</div>';
@@ -914,8 +989,8 @@
 
   function renderAll() { renderCharts(); }
 
-  // Init
-  renderAll();
+  // ─── DÉMARRAGE — charge depuis Firebase ───────────────────────────────────
+  loadFromFirebase();
 </script>
 </body>
 </html>
